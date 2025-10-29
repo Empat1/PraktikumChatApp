@@ -12,6 +12,7 @@ class ChatApi {
 
     companion object {
         private const val MAXIMUM_RESPONSE_DELAY = 5000L
+        private const val WAIT_RETRY = 100L
     }
 
     private val responses = listOf(
@@ -97,7 +98,7 @@ class ChatApi {
         }
     }.retryWhen { cause, attempt ->
         if (cause is Exception) {
-            delay(attempt * 100L)
+            delay(attempt * WAIT_RETRY)
             true
         } else {
             false
