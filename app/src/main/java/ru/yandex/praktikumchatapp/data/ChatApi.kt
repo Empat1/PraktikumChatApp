@@ -4,6 +4,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.isActive
 import kotlin.random.Random
 
@@ -11,6 +12,7 @@ class ChatApi {
 
     companion object {
         private const val MAXIMUM_RESPONSE_DELAY = 5000L
+        private const val WAIT_RETRY = 100L
     }
 
     private val responses = listOf(
@@ -89,10 +91,17 @@ class ChatApi {
     fun getReply(): Flow<String> = flow {
         while (currentCoroutineContext().isActive) {
             delay(Random.nextLong(MAXIMUM_RESPONSE_DELAY))
-//        if (Random.nextBoolean()) {
-//            throw Exception("Ошибка запроса", Throwable("Something went wrong")) // TODO Задание 2: раскоментируйте для проверки обработки ошилбок
-//        }
+            if (Random.nextBoolean()) {
+                throw Exception("Ошибка запроса", Throwable("Something went wrong"))
+            }
             emit(responses.random())
+        }
+    }.retryWhen { cause, attempt ->
+        if (cause is Exception) {
+            delay(attempt * WAIT_RETRY)
+            true
+        } else {
+            false
         }
     }
 }
